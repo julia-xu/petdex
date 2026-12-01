@@ -32,61 +32,40 @@ export default function PhotoUploader({ onPetCollected }: PhotoUploaderProps) {
   }
 
   return (
-    <div style={{ marginBottom: '1.5rem' }}>
-      <div style={{ display: 'flex', gap: '12px', marginBottom: '12px' }}>
-        <button
-          onClick={() => cameraInputRef.current?.click()}
-          disabled={loading}
-          style={{
-            flex: 1, padding: '0.85rem',
-            background: '#CC0000', color: 'white',
-            border: '2px solid #2c2c2a', borderRadius: '10px',
-            fontSize: '14px', fontWeight: 700,
-            letterSpacing: '0.5px',
-            opacity: loading ? 0.7 : 1
-          }}
-        >
-          {loading ? '🔍 Scanning...' : '📷 Scan Pet'}
-        </button>
-
-        <button
-          onClick={() => fileInputRef.current?.click()}
-          disabled={loading}
-          style={{
-            flex: 1, padding: '0.85rem',
-            background: 'white', color: '#CC0000',
-            border: '2px solid #CC0000', borderRadius: '10px',
-            fontSize: '14px', fontWeight: 700,
-            letterSpacing: '0.5px',
-            opacity: loading ? 0.7 : 1
-          }}
-        >
-          {loading ? '🔍 Scanning...' : '📁 Upload'}
-        </button>
-      </div>
+    <div>
+      <section className="scan">
+        <div className="scan-copy">
+          <h2>A new creature?</h2>
+          <p>Snap a photo and we’ll write the entry.</p>
+        </div>
+        <div className="actions">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => cameraInputRef.current?.click()}
+            disabled={loading}
+          >
+            {loading ? 'Scanning…' : 'Scan pet'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-quiet"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={loading}
+          >
+            Upload
+          </button>
+        </div>
+      </section>
 
       {loading && (
-        <div style={{
-          textAlign: 'center', padding: '1rem',
-          background: '#fff9e6',
-          border: '2px solid #FFCB05',
-          borderRadius: '8px',
-          color: '#7B4F00', fontSize: '13px', fontWeight: 600
-        }}>
-          ⚡ Identifying species and generating Pokédex entry...
+        <div className="notice notice-scan">
+          Identifying the species and writing a dex entry…
         </div>
       )}
 
       {error && (
-        <div style={{
-          padding: '0.75rem 1rem',
-          background: '#fff0f0',
-          border: '2px solid #CC0000',
-          borderRadius: '8px',
-          color: '#CC0000', fontSize: '13px', fontWeight: 600
-        }}>
-          ⚠️ {error}
-        </div>
+        <div className="notice notice-error">{error}</div>
       )}
 
       <input
