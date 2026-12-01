@@ -3,6 +3,7 @@ import type { Pet } from '../types/pet'
 interface PetCardProps {
   pet: Pet
   onClick?: () => void
+  onDeleteRequest?: () => void
 }
 
 const rarityColors: Record<string, { bg: string; color: string; label: string }> = {
@@ -12,7 +13,7 @@ const rarityColors: Record<string, { bg: string; color: string; label: string }>
   Legendary: { bg: '#FFCB05', color: '#7B4F00', label: '✦' },
 }
 
-export default function PetCard({ pet, onClick }: PetCardProps) {
+export default function PetCard({ pet, onClick, onDeleteRequest }: PetCardProps) {
   const rarity = rarityColors[pet.rarity] || rarityColors.Common
 
   return (
@@ -47,12 +48,41 @@ export default function PetCard({ pet, onClick }: PetCardProps) {
         }}>
           #{String(pet.id).slice(-4).toUpperCase()}
         </span>
-        <span style={{
-          fontSize: '10px', fontWeight: 700,
-          padding: '1px 6px', borderRadius: '4px',
-          background: rarity.bg, color: rarity.color
-        }}>
-          {rarity.label} {pet.rarity}
+        <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <span style={{
+            fontSize: '10px', fontWeight: 700,
+            padding: '1px 6px', borderRadius: '4px',
+            background: rarity.bg, color: rarity.color
+          }}>
+            {rarity.label} {pet.rarity}
+          </span>
+          {onDeleteRequest && (
+            <button
+              type="button"
+              aria-label={`Delete ${pet.name}`}
+              onClick={e => {
+                e.stopPropagation()
+                onDeleteRequest()
+              }}
+              style={{
+                width: '18px',
+                height: '18px',
+                borderRadius: '50%',
+                border: '1.5px solid white',
+                background: 'transparent',
+                color: 'white',
+                fontSize: '13px',
+                lineHeight: 1,
+                padding: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              ×
+            </button>
+          )}
         </span>
       </div>
 
