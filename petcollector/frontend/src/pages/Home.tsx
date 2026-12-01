@@ -8,11 +8,26 @@ import { useNavigate } from 'react-router-dom'
 export default function Home() {
   const [pets, setPets] = useState<Pet[]>([])
   const [loading, setLoading] = useState(true)
+  const [petToDelete, setPetToDelete] = useState<Pet | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const navigate = useNavigate()
 
   useEffect(() => {
     fetchPets()
   }, [])
+
+  useEffect(() => {
+    if (!petToDelete) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !deleting) {
+        setPetToDelete(null)
+        setDeleteError(null)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [petToDelete, deleting])
 
   const fetchPets = async () => {
     try {
@@ -30,6 +45,33 @@ export default function Home() {
 
   const handlePetCollected = (newPet: Pet) => {
     setPets(prev => [newPet, ...prev])
+  }
+
+  const requestDelete = (pet: Pet) => {
+    setDeleteError(null)
+    setPetToDelete(pet)
+  }
+
+  const cancelDelete = () => {
+    if (deleting) return
+    setPetToDelete(null)
+    setDeleteError(null)
+  }
+
+  const confirmDelete = async () => {
+    if (!petToDelete) return
+    setDeleting(true)
+    setDeleteError(null)
+    try {
+      await axios.delete(`http://localhost:8000/pets/${petToDelete.id}`)
+      setPets(prev => prev.filter(pet => pet.id !== petToDelete.id))
+      setPetToDelete(null)
+    } catch (err) {
+      console.error('Failed to delete pet', err)
+      setDeleteError('Could not delete this pet. Try again.')
+    } finally {
+      setDeleting(false)
+    }
   }
 
   return (
@@ -142,6 +184,7 @@ export default function Home() {
                     key={pet.id}
                     pet={pet}
                     onClick={() => navigate(`/pets/${pet.id}`)}
+                    onDeleteRequest={() => requestDelete(pet)}
                   />
                 ))}
               </div>
@@ -149,6 +192,87 @@ export default function Home() {
           </div>
         </div>
       </div>
+
+      {petToDelete && (
+        <div
+          role="presentation"
+          onClick={cancelDelete}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(44, 44, 42, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.5rem',
+            zIndex: 20,
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-pet-title"
+            onClick={e => e.stopPropagation()}
+            style={{
+              background: 'white',
+              border: '3px solid var(--pokedex-black)',
+              borderRadius: '16px',
+              padding: '1.25rem',
+              width: '100%',
+              maxWidth: '360px',
+            }}
+          >
+            <h2
+              id="delete-pet-title"
+              style={{ fontSize: '18px', fontWeight: 700, marginBottom: '8px' }}
+            >
+              Delete {petToDelete.name}?
+            </h2>
+            <p style={{ fontSize: '14px', color: '#555', lineHeight: 1.5, marginBottom: '1rem' }}>
+              This removes {petToDelete.name} from your PetDex. This cannot be undone.
+            </p>
+            {deleteError && (
+              <p style={{ fontSize: '13px', color: '#990000', marginBottom: '1rem' }}>
+                {deleteError}
+              </p>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={cancelDelete}
+                disabled={deleting}
+                autoFocus
+                style={{
+                  background: 'white',
+                  border: '2px solid var(--pokedex-black)',
+                  borderRadius: '8px',
+                  padding: '8px 14px',
+                  fontWeight: 600,
+                  fontSize: '13px',
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={deleting}
+                style={{
+                  background: 'var(--pokedex-red)',
+                  color: 'white',
+                  border: '2px solid var(--pokedex-black)',
+                  borderRadius: '8px',
+                  padding: '8px 14px',
+                  fontWeight: 700,
+                  fontSize: '13px',
+                }}
+              >
+                {deleting ? 'Deleting…' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Bottom buttons - Pokédex style */}
       <div style={{
