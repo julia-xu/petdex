@@ -2,13 +2,17 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import type { Pet } from '../types/pet'
+import AppHeader from '../components/AppHeader'
+import { dexNumber } from '../components/PetCard'
 
-const rarityColors: Record<string, { bg: string; color: string }> = {
-  Common: { bg: '#F1EFE8', color: '#5F5E5A' },
-  Uncommon: { bg: '#E1F5EE', color: '#0F6E56' },
-  Rare: { bg: '#E6F1FB', color: '#185FA5' },
-  Legendary: { bg: '#EEEDFE', color: '#534AB7' },
+const rarityMarks: Record<string, string> = {
+  Common: '●',
+  Uncommon: '◆',
+  Rare: '★',
+  Legendary: '✦',
 }
+
+const chipClasses = ['', 'chip-sky', 'chip-leaf', 'chip-lilac']
 
 export default function PetDetail() {
   const { id } = useParams()
@@ -32,132 +36,77 @@ export default function PetDetail() {
     }
   }
 
-  if (loading) return (
-    <div style={{ padding: '2rem', textAlign: 'center', color: '#888' }}>
-      Loading pet...
-    </div>
-  )
-
-  if (error || !pet) return (
-    <div style={{ padding: '2rem', textAlign: 'center', color: '#888' }}>
-      {error || 'Pet not found'} 
-      <br />
-      <button onClick={() => navigate('/')} style={{
-        marginTop: '1rem', padding: '0.5rem 1rem',
-        border: '0.5px solid #D3D1C7', borderRadius: '8px',
-        background: 'white', cursor: 'pointer'
-      }}>
-        Go home
-      </button>
-    </div>
-  )
-
-  const rarity = rarityColors[pet.rarity] || rarityColors.Common
+  const caughtOn = pet
+    ? new Date(pet.collected_at).toLocaleDateString('en-US', {
+        year: 'numeric', month: 'long', day: 'numeric'
+      })
+    : ''
 
   return (
-    <div style={{ maxWidth: '600px', margin: '0 auto', padding: '2rem' }}>
-      
-      <button
-        onClick={() => navigate('/')}
-        style={{
-          background: 'none', border: 'none',
-          color: '#888', fontSize: '14px',
-          cursor: 'pointer', marginBottom: '1.5rem',
-          padding: 0
-        }}
-      >
-        ← Back
-      </button>
+    <div className="app">
+      <AppHeader />
 
-      {pet.photo_url && (
-        <img
-          src={pet.photo_url}
-          alt={pet.name}
-          style={{
-            width: '100%', height: '300px',
-            objectFit: 'cover', borderRadius: '12px',
-            marginBottom: '1.5rem'
-          }}
-        />
+      {loading ? (
+        <p className="empty">Opening this entry…</p>
+      ) : error || !pet ? (
+        <div className="empty">
+          <p>{error || 'Pet not found'}</p>
+          <button type="button" className="btn btn-quiet" onClick={() => navigate('/')}>
+            Back to the book
+          </button>
+        </div>
+      ) : (
+        <>
+          <button type="button" className="back" onClick={() => navigate('/')}>
+            ← Back to the book
+          </button>
+
+          <div className="hero">
+            {pet.photo_url ? (
+              <img src={pet.photo_url} alt={pet.name} />
+            ) : (
+              <div className="photo-fallback">No photo</div>
+            )}
+            <div className="plate">
+              <div className="dex">
+                {dexNumber(pet.id)} · {rarityMarks[pet.rarity] || '●'} {pet.rarity}
+              </div>
+              <h1>{pet.name}</h1>
+              <div className="who">{pet.species}</div>
+            </div>
+          </div>
+
+          <div className="blocks">
+            <article className="panel">
+              <h2>Dex entry</h2>
+              <p>{pet.personality}</p>
+            </article>
+            <div className="side">
+              {pet.fun_fact && (
+                <article className="note">
+                  <h2>Fun fact</h2>
+                  <p>{pet.fun_fact}</p>
+                </article>
+              )}
+              <article className="panel">
+                <h2>Traits</h2>
+                {pet.tags.length > 0 ? (
+                  <div className="chips">
+                    {pet.tags.map((tag, index) => (
+                      <span key={tag} className={`chip ${chipClasses[index % chipClasses.length]}`}>
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="species">No traits yet</p>
+                )}
+                <p className="species" style={{ marginTop: '12px' }}>Caught {caughtOn}</p>
+              </article>
+            </div>
+          </div>
+        </>
       )}
-
-      <div style={{ marginBottom: '1.5rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
-          <h1 style={{ fontSize: '24px', fontWeight: 500 }}>{pet.name}</h1>
-          <span style={{
-            fontSize: '12px', fontWeight: 500,
-            padding: '3px 10px', borderRadius: '8px',
-            background: rarity.bg, color: rarity.color
-          }}>
-            {pet.rarity}
-          </span>
-        </div>
-        <p style={{ color: '#888', fontSize: '14px', textTransform: 'capitalize' }}>
-          {pet.species}
-        </p>
-      </div>
-
-      <div style={{
-        background: 'white', border: '0.5px solid #D3D1C7',
-        borderRadius: '12px', padding: '1.25rem',
-        marginBottom: '1rem'
-      }}>
-        <h2 style={{ fontSize: '13px', fontWeight: 500, color: '#888', marginBottom: '8px' }}>
-          PERSONALITY
-        </h2>
-        <p style={{ fontSize: '14px', lineHeight: 1.6, color: '#2c2c2a' }}>
-          {pet.personality}
-        </p>
-      </div>
-
-      <div style={{
-        background: 'white', border: '0.5px solid #D3D1C7',
-        borderRadius: '12px', padding: '1.25rem',
-        marginBottom: '1rem'
-      }}>
-        <h2 style={{ fontSize: '13px', fontWeight: 500, color: '#888', marginBottom: '8px' }}>
-          FUN FACT
-        </h2>
-        <p style={{ fontSize: '14px', lineHeight: 1.6, color: '#2c2c2a' }}>
-          {pet.fun_fact}
-        </p>
-      </div>
-
-      <div style={{
-        background: 'white', border: '0.5px solid #D3D1C7',
-        borderRadius: '12px', padding: '1.25rem',
-        marginBottom: '1rem'
-      }}>
-        <h2 style={{ fontSize: '13px', fontWeight: 500, color: '#888', marginBottom: '8px' }}>
-          TAGS
-        </h2>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-          {pet.tags.map(tag => (
-            <span key={tag} style={{
-              fontSize: '12px', padding: '3px 8px',
-              border: '0.5px solid #D3D1C7',
-              borderRadius: '6px', color: '#888'
-            }}>
-              {tag}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <div style={{
-        background: 'white', border: '0.5px solid #D3D1C7',
-        borderRadius: '12px', padding: '1.25rem'
-      }}>
-        <h2 style={{ fontSize: '13px', fontWeight: 500, color: '#888', marginBottom: '8px' }}>
-          COLLECTED
-        </h2>
-        <p style={{ fontSize: '14px', color: '#2c2c2a' }}>
-          {new Date(pet.collected_at).toLocaleDateString('en-US', {
-            year: 'numeric', month: 'long', day: 'numeric'
-          })}
-        </p>
-      </div>
-
     </div>
   )
 }
