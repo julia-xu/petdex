@@ -1,10 +1,16 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
+
+def new_pet_id() -> str:
+    return str(uuid.uuid4())
+
+def collected_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
 
 class Pet(BaseModel):
-    id: str = str(uuid.uuid4())
+    id: str = Field(default_factory=new_pet_id)
     name: str
     species: str
     description: str
@@ -14,4 +20,4 @@ class Pet(BaseModel):
     tags: list[str]
     photo_url: Optional[str] = None
     collected_by: str = "anonymous"
-    collected_at: str = str(datetime.utcnow())
+    collected_at: str = Field(default_factory=collected_now)
