@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, UploadFile, File
 from services.vision import analyze_pet_photo
 from services.ai_profile import generate_pet_profile
-from services.storage import upload_photo, delete_photo
+from services.storage import upload_photo, delete_photo, fresh_photo_url
 from db.cosmos import get_container
 from models.pet import Pet
 
@@ -9,6 +9,11 @@ router = APIRouter(
     prefix="/pets",
     tags=["pets"]
 )
+
+def pet_for_client(pet):
+    data = pet.dict() if isinstance(pet, Pet) else dict(pet)
+    data["photo_url"] = fresh_photo_url(data.get("photo_url"))
+    return data
 
 @router.post("/analyze")
 async def analyze_pet(image_url: str):
@@ -52,9 +57,10 @@ async def upload_pet(file: UploadFile = File(...)):
     file_extension = file.filename.split(".")[-1]
     
     photo_url = upload_photo(file_bytes, file_extension)
+    readable_url = fresh_photo_url(photo_url)
     
     try:
-        vision_result = analyze_pet_photo(photo_url)
+        vision_result = analyze_pet_photo(readable_url)
         
         if not vision_result["is_animal"]:
             delete_photo(photo_url)
@@ -82,7 +88,7 @@ async def upload_pet(file: UploadFile = File(...)):
         container = get_container()
         container.create_item(body=pet.dict())
         
-        return pet
+        return pet_for_client(pet)
     
     except HTTPException:
         raise
@@ -97,7 +103,7 @@ async def upload_pet(file: UploadFile = File(...)):
 async def get_all_pets():
     container = get_container()
     pets = list(container.read_all_items())
-    return pets
+    return [pet_for_client(pet) for pet in pets]
 
 @router.get("/{pet_id}")
 async def get_pet(pet_id: str):
@@ -110,7 +116,7 @@ async def get_pet(pet_id: str):
         ))
         if not items:
             raise HTTPException(status_code=404, detail="Pet not found")
-        return items[0]
+        return pet_for_client(items[0])
     except HTTPException:
         raise
     except Exception as e:
